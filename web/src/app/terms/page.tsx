@@ -17,7 +17,7 @@ export default function Terms() {
           &quot;Spotify&quot; and &quot;Spotify Wrapped&quot; are trademarks of Spotify AB and are used here only to
           describe what the site does.
         </p>
-        <p>By submitting a card you confirm you&apos;re 16 or older and agree to these terms and the <Link href="/privacy">Privacy Policy</Link>.</p>
+        <p>By submitting a card you confirm you&apos;re 16 or older and agree to these terms and the <Link href="/privacy" prefetch={false}>Privacy Policy</Link>.</p>
       </Section>
 
       <Section title="No guarantees">

@@ -6,6 +6,7 @@ const sql = postgres(process.env.DATABASE_URL ?? "postgres://twin:twin@localhost
 
 const rows = await sql`
   SELECT campaign,
+    -- visits and form_starts stopped being counted on 2026-12-03 (each cost a function call per visit)
     sum(count) FILTER (WHERE event = 'landing_visit')::int  AS visits,
     sum(count) FILTER (WHERE event = 'form_start')::int     AS form_starts,
     sum(count) FILTER (WHERE event = 'card_submitted')::int AS cards,

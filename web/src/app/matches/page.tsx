@@ -1,16 +1,21 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { navigation } from "next/cache";
 import type { Metadata } from "next";
 import { NOINDEX } from "@/lib/seo";
 import { deleteMe } from "../actions";
 import { Avatar } from "@/components/Avatar";
 import { CopyButton } from "@/components/CopyButton";
+import { HasCardFlag } from "@/components/HasCardFlag";
 import { ShareSearch } from "@/components/ShareSearch";
 import { SupportCard } from "@/components/SupportCard";
 import { currentUser, findCandidates, getProfiles, type Candidate } from "@/lib/data";
 import { fmt, t, type Dict } from "@/lib/copy";
 
 export const metadata: Metadata = { title: "My twin matches", robots: NOINDEX };
+
+// Keeps the App Shell and link prefetches static, so a later change can't make every page view run this route again.
+export const ensureStatic = "prefetch";
 
 export default function MatchesPage() {
   return (
@@ -21,6 +26,9 @@ export default function MatchesPage() {
 }
 
 async function Matches() {
+  // Everything below reads the session, so it waits for the click. Prefetches of /matches (the header
+  // links to it from every page) are then served from static output instead of running this per page view.
+  await navigation();
   const user = await currentUser();
   if (!user) {
     return (
@@ -51,6 +59,7 @@ async function Matches() {
 
   return (
     <div className="flex flex-col">
+      <HasCardFlag />
       {candidates.length === 0 ? (
         <div className="mx-auto w-full max-w-xl space-y-6 px-4 pb-6 pt-8 sm:px-5 sm:pt-12">
           <section className="rounded-2xl bg-gradient-to-br from-[#3b1d6e] via-[#7b2ff7] to-[#c23cc9] p-6 sm:p-8">

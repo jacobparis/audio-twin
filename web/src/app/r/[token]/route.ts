@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import { t } from "@/lib/copy";
-import { SESSION_COOKIE, hashToken } from "@/lib/data";
+import { SESSION_COOKIE, SESSION_FLAG_COOKIE, hashToken } from "@/lib/data";
 import { RETRY_AFTER_SECONDS, isOutage } from "@/lib/retry";
 
 const NOINDEX_HEADERS = { "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" };
@@ -24,6 +24,13 @@ export async function GET(req: Request, ctx: RouteContext<"/r/[token]">) {
   const res = NextResponse.redirect(new URL("/matches", req.url), { status: 307, headers: NOINDEX_HEADERS });
   res.cookies.set(SESSION_COOKIE, token, {
     httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    maxAge: 60 * 60 * 24 * 365,
+    path: "/",
+  });
+  // Lets the static /find know there's a saved card to load (see lib/session-flag.ts).
+  res.cookies.set(SESSION_FLAG_COOKIE, "1", {
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     maxAge: 60 * 60 * 24 * 365,

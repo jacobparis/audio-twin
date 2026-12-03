@@ -4,9 +4,9 @@ import { cookies } from "next/headers";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { sql } from "@/lib/db";
-import { SESSION_COOKIE, currentUser, isPerfectMatch } from "@/lib/data";
+import { SESSION_COOKIE, SESSION_FLAG_COOKIE, currentUser, forgetAllCandidates, isPerfectMatch } from "@/lib/data";
 import { increment, isClientEvent } from "@/lib/analytics";
-import { CAMPAIGN_COOKIE, campaignFromCookie, normalizeCampaign } from "@/lib/campaigns";
+import { CAMPAIGN_COOKIE, campaignFromCookie } from "@/lib/campaigns";
 import { confirmPair } from "@/lib/pairs";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -24,28 +24,15 @@ export async function confirmTwin(otherId: string) {
 
 export async function deleteMe() {
   const user = await currentUser();
-  if (user) await sql`DELETE FROM users WHERE id = ${user.id}`;
-  (await cookies()).delete(SESSION_COOKIE);
-  redirect("/");
-}
-
-/** Landing visit. Receives only the `ref` value; the campaign is normalized against the allowlist. */
-export async function trackVisit(ref: string | null) {
-  const store = await cookies();
-  let campaign: string;
-  if (ref) {
-    campaign = normalizeCampaign(ref.slice(0, 64));
-    store.set(CAMPAIGN_COOKIE, campaign, {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-      maxAge: 60 * 60 * 24 * 30,
-      path: "/",
-    });
-  } else {
-    campaign = campaignFromCookie(store.get(CAMPAIGN_COOKIE)?.value);
+  if (user) {
+    await sql`DELETE FROM users WHERE id = ${user.id}`;
+    // Other people's cached match lists may include this card.
+    forgetAllCandidates();
   }
-  await increment(sql, "landing_visit", campaign);
+  const store = await cookies();
+  store.delete(SESSION_COOKIE);
+  store.delete(SESSION_FLAG_COOKIE);
+  redirect("/");
 }
 
 export async function trackEvent(event: string) {

@@ -2,7 +2,7 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { sql } from "@/lib/db";
-import { SESSION_COOKIE, atLimit, currentUser, hashToken, rateLimited } from "@/lib/data";
+import { SESSION_COOKIE, SESSION_FLAG_COOKIE, atLimit, currentUser, forgetCandidates, hashToken, rateLimited } from "@/lib/data";
 import { ipBucket } from "@/lib/ip";
 import { increment } from "@/lib/analytics";
 import { CAMPAIGN_COOKIE, campaignFromCookie } from "@/lib/campaigns";
@@ -89,6 +89,7 @@ export async function submitProfiles(input: Submission): Promise<SubmitError | n
   await sql`DELETE FROM rate_limits WHERE window_start < now() - interval '1 day'`;
 
   if (Date.now() > deadline) throw new SaveTimeout();
+  let savedId: string | undefined;
   try {
     await sql.begin(async (tx) => {
       // An expired key starts a new card: free it from the old one first.
@@ -111,6 +112,7 @@ export async function submitProfiles(input: Submission): Promise<SubmitError | n
             ON CONFLICT (token_hash) DO UPDATE
               SET alias = EXCLUDED.alias, contact = EXCLUDED.contact, is_adult = EXCLUDED.is_adult
             RETURNING id, (xmax = 0) AS inserted`;
+      savedId = id;
 
       for (const [kind, p] of [["twin", twin], ["me", me]] as const) {
         const { city, ...rest } = p;
@@ -143,8 +145,18 @@ export async function submitProfiles(input: Submission): Promise<SubmitError | n
     throw err;
   }
 
+  // The saved card changes who this person matches, so their cached match list is dropped now.
+  if (savedId) forgetCandidates(savedId);
+
   store.set(SESSION_COOKIE, token, {
     httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    maxAge: 60 * 60 * 24 * 365,
+    path: "/",
+  });
+  // Readable by the page (unlike the session itself), so the static /find knows to load the saved card.
+  store.set(SESSION_FLAG_COOKIE, "1", {
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     maxAge: 60 * 60 * 24 * 365,

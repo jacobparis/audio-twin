@@ -34,7 +34,7 @@ vi.mock("@/lib/analytics", async (importOriginal) => {
 });
 
 const { sql } = await import("@/lib/db");
-const { SESSION_COOKIE, hashToken } = await import("@/lib/data");
+const { SESSION_COOKIE, SESSION_FLAG_COOKIE, hashToken } = await import("@/lib/data");
 const { ATTEMPT_LIMIT, SUBMIT_LIMIT, submitProfiles } = await import("@/lib/submit");
 const { isOutage } = await import("@/lib/retry");
 
@@ -174,6 +174,17 @@ describe("new-card rate limit", () => {
     expect(await submitProfiles(card())).toBeNull(); // sets the session cookie
     for (let i = 0; i < SUBMIT_LIMIT + 5; i++) expect(await submitProfiles(card())).toBeNull();
     expect(await counted("198.51.100.4")).toBe(1);
+  });
+
+  it("drops the saver's cached match list and marks the browser as having a card", async () => {
+    const { revalidateTag } = await import("next/cache");
+    vi.mocked(revalidateTag).mockClear();
+    newVisitor("198.51.100.50");
+    expect(await submitProfiles(card())).toBeNull();
+    const [{ id }] = await sql<{ id: string }[]>`
+      SELECT id FROM users WHERE token_hash = ${hashToken(req.cookies.get(SESSION_COOKIE)!)}`;
+    expect(revalidateTag).toHaveBeenCalledWith(`candidates:${id}`, { expire: 0 });
+    expect(req.cookies.get(SESSION_FLAG_COOKIE)).toBe("1");
   });
 
   it("rolls the save back when the count taken with it goes over the limit", async () => {

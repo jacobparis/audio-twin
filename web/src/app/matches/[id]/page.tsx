@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { navigation } from "next/cache";
 import { notFound } from "next/navigation";
 import { confirmTwin } from "../../actions";
 import { Avatar } from "@/components/Avatar";
@@ -12,6 +13,8 @@ import { NOINDEX } from "@/lib/seo";
 
 export const metadata: Metadata = { title: "Match", robots: NOINDEX };
 
+export const ensureStatic = "prefetch";
+
 export default function MatchPage(props: PageProps<"/matches/[id]">) {
   return (
     <Suspense fallback={<div className="h-64 animate-pulse bg-gradient-to-b from-[#14532d] to-base" />}>
@@ -21,6 +24,8 @@ export default function MatchPage(props: PageProps<"/matches/[id]">) {
 }
 
 async function Match({ params }: { params: Promise<{ id: string }> }) {
+  // Reads the session: waits for the click, so the links on /matches prefetch static output.
+  await navigation();
   const { id } = await params;
   const user = await currentUser();
   if (!user) notFound();

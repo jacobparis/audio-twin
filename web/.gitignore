@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# city search shards, written at build time by db/cities-export.mjs
+/public/cities/

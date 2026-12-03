@@ -18,12 +18,12 @@ export function BetaBanner() {
 export function Header() {
   return (
     <header className="sticky top-0 z-20 flex items-center justify-between gap-3 bg-base/80 px-4 py-3 backdrop-blur sm:px-5 sm:py-4">
-      <Link href="/" className="flex items-center gap-2 rounded text-lg font-black tracking-tight">
+      <Link href="/" prefetch={false} className="flex items-center gap-2 rounded text-lg font-black tracking-tight">
         <Logo />
         audio twin
       </Link>
       <nav className="flex items-center gap-3 sm:gap-5">
-        <Link href="/how-it-works" className="whitespace-nowrap rounded text-xs font-bold text-muted hover:text-white sm:text-sm">
+        <Link href="/how-it-works" prefetch={false} className="whitespace-nowrap rounded text-xs font-bold text-muted hover:text-white sm:text-sm">
           {t.common.howItWorks}
         </Link>
         <Link href="/matches" className="whitespace-nowrap rounded text-xs font-bold text-muted hover:text-white sm:text-sm">
@@ -42,13 +42,13 @@ export function Footer() {
       </Suspense>
       <p>{t.common.footer}</p>
       <nav className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-2">
-        <Link href="/how-it-works#faq" className="rounded underline hover:text-white">
+        <Link href="/how-it-works#faq" prefetch={false} className="rounded underline hover:text-white">
           {t.how.faqTitle}
         </Link>
-        <Link href="/privacy" className="rounded underline hover:text-white">
+        <Link href="/privacy" prefetch={false} className="rounded underline hover:text-white">
           {t.common.privacy}
         </Link>
-        <Link href="/terms" className="rounded underline hover:text-white">
+        <Link href="/terms" prefetch={false} className="rounded underline hover:text-white">
           {t.common.terms}
         </Link>
         <a href="https://github.com/Elmo33/audio-twin" className="rounded underline hover:text-white">

@@ -1,17 +1,17 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { CitySearchError, cityQuery, searchCities } from "@/lib/cities";
 import { t } from "@/lib/copy";
 import { CITY_SEARCH_TIMEOUT_MS, jitter, retryAfterSeconds } from "@/lib/retry";
 import type { City } from "@/lib/types";
 
 const cache = new Map<string, City[]>();
-// After a failed search, every picker on the page stops calling the API until this time, so
+// After a failed search, every picker on the page stops fetching search shards until this time, so
 // typing during an outage doesn't send a request per pause. Cached answers still show.
 let blockedUntil = 0;
 // A search normally answers in well under a second. One that takes CITY_SEARCH_TIMEOUT_MS is treated as
-// an outage, rather than leaving the picker waiting on a request that may never answer. It's longer than
-// the route's own DB deadline, so a struggling DB normally reaches the picker as a 503 with Retry-After.
+// an outage, rather than leaving the picker waiting on a request that may never answer.
 
 const flag = (cc: string) =>
   String.fromCodePoint(...[...cc.toUpperCase()].map((c) => 0x1f1a5 + c.charCodeAt(0)));
@@ -77,7 +77,7 @@ export function CityPicker({
       setOpen(false);
       return;
     }
-    const key = text.split(",")[0].trim().toLowerCase();
+    const key = cityQuery(text);
     const show = (data: City[]) => {
       if (id !== seq.current) return;
       setResults(data);
@@ -105,7 +105,7 @@ export function CityPicker({
       // Only a network error, a timeout or a 502/503/504 means the service is struggling. A 500 is a bug
       // that retrying won't fix, and a 4xx or a bad body isn't the service either, so none of those
       // pause the other pickers.
-      let outage = true;
+      let outage: boolean;
       const ctrl = new AbortController();
       inflight.current = ctrl;
       let timedOut = false;
@@ -114,17 +114,17 @@ export function CityPicker({
         ctrl.abort();
       }, CITY_SEARCH_TIMEOUT_MS);
       try {
-        const res = await fetch(`/api/cities?q=${encodeURIComponent(key)}`, { signal: ctrl.signal });
-        retryAfter = res.headers.get("retry-after");
-        outage = res.status === 502 || res.status === 503 || res.status === 504;
-        if (!res.ok) throw new Error(String(res.status));
-        outage = false;
-        const data: City[] = await res.json();
+        // Static shards from the CDN (see lib/cities.ts): no function or database behind the search.
+        const data = await searchCities(key, ctrl.signal);
         cache.set(key, data);
         show(data);
-      } catch {
+      } catch (err) {
         // Replaced by a newer search or the picker went away: nothing failed.
         if (ctrl.signal.aborted && !timedOut) return;
+        if (err instanceof CitySearchError) {
+          retryAfter = err.retryAfter;
+          outage = err.status === 502 || err.status === 503 || err.status === 504;
+        } else outage = !(err instanceof SyntaxError); // a bad body isn't the service struggling
         // An outage blocks further searches, even if it arrives as the user types on: showFailure only
         // skips showing a stale one.
         if (outage) blockedUntil = Date.now() + jitter(retryAfterSeconds(retryAfter)) * 1000;

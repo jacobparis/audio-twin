@@ -3,6 +3,8 @@ import type postgres from "postgres";
 /**
  * Aggregate funnel counters. Only (day, event, campaign, count) is stored.
  * share_* events mean the user used that control, not that anything was published.
+ * landing_visit and form_start are no longer counted: each cost a function call and a write to one
+ * shared row on every visit. They stay listed so older rows still read.
  */
 export const EVENTS = [
   "landing_visit",
@@ -21,7 +23,7 @@ export const EVENTS = [
 export type AnalyticsEvent = (typeof EVENTS)[number];
 
 /** Events the browser may report. Submissions and confirmations are counted server-side only. */
-export const CLIENT_EVENTS = ["form_start", "share_native", "share_copy", "share_download"] as const;
+export const CLIENT_EVENTS = ["share_native", "share_copy", "share_download"] as const;
 export type ClientEvent = (typeof CLIENT_EVENTS)[number];
 
 export const isClientEvent = (v: unknown): v is ClientEvent => (CLIENT_EVENTS as readonly unknown[]).includes(v);

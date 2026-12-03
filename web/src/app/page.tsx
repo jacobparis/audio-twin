@@ -3,7 +3,7 @@ import Link from "next/link";
 import { HOME_DESCRIPTION, HOME_TITLE } from "@/lib/seo";
 import { Suspense } from "react";
 import { cacheLife } from "next/cache";
-import { VisitTracker } from "@/components/VisitTracker";
+import { CampaignRef } from "@/components/CampaignRef";
 import { countPerfectPairs, countSearchers } from "@/lib/data";
 import { fmt, t, type Dict } from "@/lib/copy";
 
@@ -21,7 +21,7 @@ export default function Home() {
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-16 px-4 pb-16 pt-4 sm:px-5 sm:pt-6">
       <Suspense>
-        <VisitTracker />
+        <CampaignRef />
       </Suspense>
       <section className="relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-[#7b2ff7] via-[#c23cc9] to-[#ff6a3d] px-5 py-14 sm:px-12 sm:py-24">
         <div className="pointer-events-none absolute -right-20 -top-20 -z-10 h-80 w-80 rounded-full bg-accent/40 blur-3xl" />
@@ -56,7 +56,7 @@ export default function Home() {
             </li>
           ))}
         </ol>
-        <Link href="/how-it-works" className="mt-4 inline-block rounded text-sm font-bold text-muted hover:text-white">
+        <Link href="/how-it-works" prefetch={false} className="mt-4 inline-block rounded text-sm font-bold text-muted hover:text-white">
           {t.landing.howMore}
         </Link>
       </section>

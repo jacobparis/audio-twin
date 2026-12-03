@@ -53,6 +53,7 @@ npm install
 npm run db:up      # PostGIS on localhost:5433
 npm run db:setup   # schema + 34k cities (downloads GeoNames on first run)
 npm run db:seed    # optional: fake listeners around Vienna
+npm run db:cities  # city search shards in public/cities (the Vercel build writes them too)
 npm run dev
 ```
 
@@ -106,7 +107,7 @@ Import the repo in Vercel with **Root Directory** set to `web`, and add a Neon d
 ```
 web/
   db/            schema.sql, setup (idempotent), seed (dev)
-  src/app/       pages: landing, /find, /matches, /matches/[id], /r/[token], /api/cities
+  src/app/       pages: landing, /find, /matches, /matches/[id], /r/[token], /api/submit, /api/me
   src/lib/       match.ts (scoring), data.ts (queries, session, rate limit)
   src/components/
 docker-compose.yml   local PostGIS

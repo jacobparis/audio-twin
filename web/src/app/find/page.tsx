@@ -1,31 +1,18 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
-import { FindFlow } from "./FindFlow";
-import { currentUser, getProfiles } from "@/lib/data";
+import { FindLoader } from "./FindLoader";
 
 export const metadata: Metadata = { title: "Find my Audio Twin" };
 
+// Fully static, so a visit or a prefetch is served from the CDN without running a function. A saved
+// card is loaded in the browser instead (FindLoader), only for people who have one.
+export const ensureStatic = "navigation";
+
 export default function FindPage() {
-  // The fallback must not be an interactive form: React swaps it out when Prefilled
-  // resolves, and anything typed into it would be wiped.
-  return (
-    <Suspense fallback={<FormSkeleton />}>
-      <Prefilled />
-    </Suspense>
-  );
+  return <FindLoader skeleton={<FormSkeleton />} />;
 }
 
-async function Prefilled() {
-  const user = await currentUser();
-  const profiles = user ? await getProfiles(user.id) : null;
-  if (!user || !profiles) return <FindFlow />;
-  return (
-    <FindFlow
-      initial={{ ...profiles, alias: user.alias, contact: user.contact, isAdult: user.is_adult }}
-    />
-  );
-}
-
+// Not an interactive form: it's replaced once the saved card (if any) is known, and anything typed
+// into it would be wiped.
 function FormSkeleton() {
   return (
     <div className="mx-auto w-full max-w-xl px-4 pt-4 sm:px-5 sm:pt-6" aria-busy="true">

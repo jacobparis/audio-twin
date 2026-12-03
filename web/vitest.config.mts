@@ -11,6 +11,7 @@ export default defineConfig({
   test: {
     environment: "node",
     globalSetup: ["./test/global-setup.ts"],
+    setupFiles: ["./test/next-cache.ts"],
     env: {
       DATABASE_URL: process.env.TEST_DATABASE_URL ?? "postgres://twin:twin@localhost:5433/twin_test",
     },

@@ -1,5 +1,6 @@
 import "server-only";
 import { createHash } from "node:crypto";
+import { cacheLife, cacheTag, revalidateTag } from "next/cache";
 import { cookies } from "next/headers";
 import type postgres from "postgres";
 import { sql } from "./db";
@@ -7,6 +8,7 @@ import { RADIUS_KM, isPerfect, scoreMatch, type MatchResult } from "./match";
 import type { Profile } from "./types";
 
 export const SESSION_COOKIE = "twin_token";
+export { SESSION_FLAG as SESSION_FLAG_COOKIE } from "./session-flag";
 
 export type User = { id: string; alias: string; contact: string | null; is_adult: boolean; token: string };
 
@@ -77,8 +79,33 @@ export async function getProfiles(userId: string): Promise<{ twin: Profile; me: 
   return twin && me ? { twin, me } : null;
 }
 
-export async function findCandidates(user: User): Promise<Candidate[]> {
-  const mine = await getProfiles(user.id);
+// Match lists are cached per user in Vercel's Runtime Cache, shared across function instances, so
+// /matches and every /matches/[id] don't each re-run the PostGIS search. Someone else's new or edited
+// card shows up within CANDIDATES_LIFE.revalidate; a person's own save and any deletion drop entries
+// at once (forgetCandidates, forgetAllCandidates).
+const CANDIDATES_TAG = "candidates";
+const candidatesTag = (userId: string) => `candidates:${userId}`;
+const CANDIDATES_LIFE = { stale: 60, revalidate: 120, expire: 3600 };
+
+/** After a person saves their card: their own list is recomputed on the next read. */
+export function forgetCandidates(userId: string) {
+  revalidateTag(candidatesTag(userId), { expire: 0 });
+}
+
+/** After a card is deleted: nobody's cached list may keep showing it. */
+export function forgetAllCandidates() {
+  revalidateTag(CANDIDATES_TAG, { expire: 0 });
+}
+
+export function findCandidates(user: User): Promise<Candidate[]> {
+  return candidatesFor(user.id);
+}
+
+async function candidatesFor(userId: string): Promise<Candidate[]> {
+  "use cache: remote";
+  cacheTag(CANDIDATES_TAG, candidatesTag(userId));
+  cacheLife(CANDIDATES_LIFE);
+  const mine = await getProfiles(userId);
   if (!mine) return [];
 
   const rows = await sql<
@@ -93,10 +120,10 @@ export async function findCandidates(user: User): Promise<Candidate[]> {
   >`
     WITH mt AS (
       SELECT c.geog, lower(c.name) AS name, c.country FROM profiles p JOIN cities c ON c.id = p.city_id
-      WHERE p.user_id = ${user.id} AND p.kind = 'twin'
+      WHERE p.user_id = ${userId} AND p.kind = 'twin'
     ), mm AS (
       SELECT c.geog, lower(c.name) AS name, c.country FROM profiles p JOIN cities c ON c.id = p.city_id
-      WHERE p.user_id = ${user.id} AND p.kind = 'me'
+      WHERE p.user_id = ${userId} AND p.kind = 'me'
     ), my AS (
       SELECT
         (SELECT geog FROM mt) AS twin_geog, (SELECT name FROM mt) AS twin_name, (SELECT country FROM mt) AS twin_country,
@@ -135,7 +162,7 @@ export async function findCandidates(user: User): Promise<Candidate[]> {
       CASE WHEN lower(ct.name) = my.me_name AND ct.country = my.me_country THEN 0
         ELSE ST_Distance(ct.geog, my.me_geog) / 1000 END AS theirs
     ) d
-    WHERE u.id IN (SELECT user_id FROM cand) AND u.id <> ${user.id}
+    WHERE u.id IN (SELECT user_id FROM cand) AND u.id <> ${userId}
       AND (d.mine <= ${RADIUS_KM} OR d.theirs <= ${RADIUS_KM})
     LIMIT 2000`;
 

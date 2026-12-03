@@ -1,10 +1,8 @@
 // Retries after an outage are always started by a person, never automatically: during an overload,
 // automatic retries multiply the load. These helpers space out those manual retries.
 
-/** How long the city search route waits on the DB before answering 503. */
-export const CITY_SEARCH_DEADLINE_MS = 5_000;
-/** How long the city picker waits for an answer: the route's deadline plus room for a cold start and the network. */
-export const CITY_SEARCH_TIMEOUT_MS = CITY_SEARCH_DEADLINE_MS + 3_000;
+/** How long the city picker waits for a search shard from the CDN before treating it as an outage. */
+export const CITY_SEARCH_TIMEOUT_MS = 8_000;
 
 /** What 503 responses send as Retry-After, in seconds. */
 export const RETRY_AFTER_SECONDS = 10;

@@ -5,13 +5,14 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "vercel-build": "node db/setup.mjs --ci && next build",
+    "vercel-build": "node db/setup.mjs --ci && node db/cities-export.mjs --ci && next build",
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
     "db:up": "docker-compose -f ../docker-compose.yml up -d",
     "db:setup": "node db/setup.mjs",
     "db:seed": "node db/seed.mjs",
+    "db:cities": "node db/cities-export.mjs",
     "db:funnel": "node db/funnel.mjs"
   },
   "dependencies": {
